@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ETS Sim Bench Asset Tool</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- DataTables CSS -->
+    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.4/css/dataTables.bootstrap5.min.css">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .main-header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        .card {
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            border: none;
+        }
+        .card-header {
+            background-color: #34495e;
+            color: white;
+            border-radius: 10px 10px 0 0 !important;
+            font-weight: bold;
+        }
+        .status-new { background-color: #f8d7da !important; }
+        .status-exists { background-color: #d4edda !important; }
+        .status-different { background-color: #fff3cd !important; }
+        .tab-content {
+            padding: 20px;
+            background-color: white;
+            border-radius: 0 0 10px 10px;
+            border: 1px solid #dee2e6;
+            border-top: none;
+        }
+        .nav-tabs .nav-link {
+            color: #495057;
+            font-weight: 500;
+        }
+        .nav-tabs .nav-link.active {
+            color: #2c3e50;
+            font-weight: bold;
+            border-bottom: 3px solid #2c3e50;
+        }
+        .btn-primary {
+            background-color: #3498db;
+            border-color: #3498db;
+        }
+        .btn-success {
+            background-color: #2ecc71;
+            border-color: #2ecc71;
+        }
+        .btn-warning {
+            background-color: #f39c12;
+            border-color: #f39c12;
+        }
+        .btn-danger {
+            background-color: #e74c3c;
+            border-color: #e74c3c;
+        }
+        .stats-card {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        .stats-new { background-color: #f8d7da; color: #721c24; }
+        .stats-exists { background-color: #d4edda; color: #155724; }
+        .stats-different { background-color: #fff3cd; color: #856404; }
+        .file-upload-area {
+            border: 2px dashed #3498db;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            background-color: #f8fafc;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .file-upload-area:hover {
+            background-color: #e3f2fd;
+        }
+        .file-upload-area.dragover {
+            background-color: #bbdefb;
+            border-color: #1976d2;
+        }
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            display: none;
+        }
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+        }
+        .dataTables_wrapper {
+            margin-top: 20px;
+        }
+        .alert {
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .table-container {
+            max-height: 500px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        table.dataTable {
+            width: 100% !important;
+            margin: 0 !important;
+        }
+        .search-controls {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+
+    <div class="container-fluid py-4">
+        <!-- Header -->
+        <div class="main-header text-center">
+            <h1><i class="fas fa-tools"></i> Simbench Asset Tracking Tool</h1>
+            <p class="lead mb-0">Manage and track your assets efficiently</p>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <ul class="nav nav-tabs" id="mainTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="main-tab" data-bs-toggle="tab" data-bs-target="#main" type="button" role="tab">
+                    <i class="fas fa-home"></i> Main
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="base-tab" data-bs-toggle="tab" data-bs-target="#base" type="button" role="tab">
+                    <i class="fas fa-database"></i> Base File
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="search-tab" data-bs-toggle="tab" data-bs-target="#search" type="button" role="tab">
+                    <i class="fas fa-search"></i> Search & Filter
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="transfer-tab" data-bs-toggle="tab" data-bs-target="#transfer" type="button" role="tab">
+                    <i class="fas fa-exchange-alt"></i> Asset Transfer
+                </button>
+            </li>
+        </ul>
+
+        <!-- Tab Content -->
+        <div class="tab-content" id="mainTabsContent">
+            <!-- Main Tab -->
+            <div class="tab-pane fade show active" id="main" role="tabpanel">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-upload"></i> 1. Load Base File
+                            </div>
+                            <div class="card-body">
+                                <div class="file-upload-area mb-3" id="baseUploadArea">
+                                    <i class="fas fa-cloud-upload-alt fa-3x mb-3 text-primary"></i>
+                                    <h5>Drag & Drop or Click to Upload</h5>
+                                    <p class="text-muted">CSV or Excel files only</p>
+                                    <input type="file" id="baseFileInput" class="d-none" accept=".csv,.xlsx,.xls">
+                                    <button class="btn btn-primary mt-2" onclick="document.getElementById('baseFileInput').click()">
+                                        <i class="fas fa-folder-open"></i> Browse Files
+                                    </button>
+                                </div>
+                                <div class="d-grid">
+                                    <button class="btn btn-success" id="loadBaseBtn" onclick="loadBaseFile()">
+                                        <i class="fas fa-check"></i> Load Base File
+                                    </button>
+                                </div>
+                                <div id="baseFileInfo" class="mt-3"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-file-import"></i> 2. Upload File for Comparison
+                            </div>
+                            <div class="card-body">
+                                <div class="file-upload-area mb-3" id="compareUploadArea">
+                                    <i class="fas fa-file-upload fa-3x mb-3 text-warning"></i>
+                                    <h5>Drag & Drop or Click to Upload</h5>
+                                    <p class="text-muted">CSV or Excel files only</p>
+                                    <input type="file" id="compareFileInput" class="d-none" accept=".csv,.xlsx,.xls">
+                                    <button class="btn btn-warning mt-2" onclick="document.getElementById('compareFileInput').click()">
+                                        <i class="fas fa-folder-open"></i> Browse Files
+                                    </button>
+                                </div>
+                                <div class="d-grid">
+                                    <button class="btn btn-primary" id="compareBtn" onclick="uploadCompareFile()" disabled>
+                                        <i class="fas fa-balance-scale"></i> Compare Files
+                                    </button>
+                                </div>
+                                <div id="compareFileInfo" class="mt-3"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Comparison Results -->
+                <div class="card mt-4" id="comparisonResultsCard" style="display: none;">
+                    <div class="card-header">
+                        <i class="fas fa-chart-bar"></i> Comparison Results
+                    </div>
+                    <div class="card-body">
+                        <div id="comparisonStats" class="row mb-4"></div>
+                        
+                        <div class="search-controls">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <label>Filter by Asset Owner:</label>
+                                    <input type="text" id="ownerFilter" class="form-control" placeholder="Enter asset owner...">
+                                </div>
+                                <div class="col-md-4">
+                                    <label>Filter by Status:</label>
+                                    <select id="statusFilter" class="form-select">
+                                        <option value="all">All Status</option>
+                                        <option value="new">New</option>
+                                        <option value="exists">Exists</option>
+                                        <option value="different_owner">Different Owner</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <button class="btn btn-primary me-2" onclick="applyFilters()">
+                                        <i class="fas fa-filter"></i> Apply Filters
+                                    </button>
+                                    <button class="btn btn-secondary" onclick="clearFilters()">
+                                        <i class="fas fa-times"></i> Clear
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="table-container">
+                            <table id="comparisonTable" class="table table-striped table-bordered" style="width:100%">
+                                <thead>
+                                    <tr id="comparisonTableHeader"></tr>
+                                </thead>
+                                <tbody id="comparisonTableBody"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="mt-3">
+                            <button class="btn btn-success" onclick="downloadFile('comparison')">
+                                <i class="fas fa-download"></i> Download Comparison Results
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Base File Tab -->
+            <div class="tab-pane fade" id="base" role="tabpanel">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-database"></i> Base File Viewer
+                    </div>
+                    <div class="card-body">
+                        <div id="baseFileAlert" class="alert alert-info" style="display: none;">
+                            <i class="fas fa-info-circle"></i> Please load a base file in the Main tab first.
+                        </div>
+                        
+                        <div id="baseFileContent" style="display: none;">
+                            <div class="mb-3">
+                                <button class="btn btn-success" onclick="downloadFile('base')">
+                                    <i class="fas fa-download"></i> Download Base File
+                                </button>
+                            </div>
+                            
+                            <div class="table-container">
+                                <table id="baseFileTable" class="table table-striped table-bordered" style="width:100%">
+                                    <thead>
+                                        <tr id="baseFileTableHeader"></tr>
+                                    </thead>
+                                    <tbody id="baseFileTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search & Filter Tab -->
+            <div class="tab-pane fade" id="search" role="tabpanel">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-search"></i> Search & Filter Assets
+                    </div>
+                    <div class="card-body">
+                        <div id="searchAlert" class="alert alert-info" style="display: none;">
+                            <i class="fas fa-info-circle"></i> Please load a base file in the Main tab first.
+                        </div>
+                        
+                        <div id="searchContent" style="display: none;">
+                            <div class="search-controls">
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <label>Search By:</label>
+                                        <select id="searchBy" class="form-select">
+                                            <option value="Asset ID">Asset ID</option>
+                                            <option value="Asset Owner">Asset Owner</option>
+                                            <option value="Bench Location">Bench Location</option>
+                                            <option value="Asset Description">Asset Description</option>
+                                            <option value="Bench Name">Bench Name</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label>Search Value:</label>
+                                        <input type="text" id="searchValue" class="form-control" placeholder="Enter search term...">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label>Bench Name Filter:</label>
+                                        <select id="benchFilter" class="form-select">
+                                            <option value="All">All Bench Names</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3 d-flex align-items-end">
+                                        <button class="btn btn-primary me-2" onclick="performSearch()">
+                                            <i class="fas fa-search"></i> Search
+                                        </button>
+                                        <button class="btn btn-secondary" onclick="clearSearch()">
+                                            <i class="fas fa-times"></i> Clear
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="searchResults" style="display: none;">
+                                <div class="alert alert-success" id="searchResultsInfo"></div>
+                                
+                                <div class="table-container">
+                                    <table id="searchResultsTable" class="table table-striped table-bordered" style="width:100%">
+                                        <thead>
+                                            <tr id="searchResultsTableHeader"></tr>
+                                        </thead>
+                                        <tbody id="searchResultsTableBody"></tbody>
+                                    </table>
+                                </div>
+
+                                <div class="mt-3">
+                                    <button class="btn btn-success" onclick="downloadFile('search')">
+                                        <i class="fas fa-download"></i> Download Search Results
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Asset Transfer Tab -->
+            <div class="tab-pane fade" id="transfer" role="tabpanel">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-exchange-alt"></i> Asset Transfer Detection
+                    </div>
+                    <div class="card-body">
+                        <ul class="nav nav-tabs mb-3" id="transferTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="detection-tab" data-bs-toggle="tab" data-bs-target="#detection" type="button">
+                                    <i class="fas fa-radar"></i> Transfer Detection
+                                </button>
+                            </li>
+                        </ul>
+                        
+                        <div class="tab-content">
+                            <div class="tab-pane fade show active" id="detection" role="tabpanel">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="card">
+                                            <div class="card-header bg-secondary text-white">
+                                                <i class="fas fa-file-archive"></i> Old File (e.g., November)
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="file-upload-area mb-3" id="oldFileUploadArea">
+                                                    <i class="fas fa-file-export fa-3x mb-3 text-secondary"></i>
+                                                    <h6>Upload Old File</h6>
+                                                    <p class="text-muted small">CSV or Excel files only</p>
+                                                    <input type="file" id="oldFileInput" class="d-none" accept=".csv,.xlsx,.xls">
+                                                    <button class="btn btn-secondary btn-sm mt-2" onclick="document.getElementById('oldFileInput').click()">
+                                                        <i class="fas fa-folder-open"></i> Browse
+                                                    </button>
+                                                </div>
+                                                <div id="oldFileInfo"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="card">
+                                            <div class="card-header bg-primary text-white">
+                                                <i class="fas fa-file-import"></i> New File (e.g., December)
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="file-upload-area mb-3" id="newFileUploadArea">
+                                                    <i class="fas fa-file-import fa-3x mb-3 text-primary"></i>
+                                                    <h6>Upload New File</h6>
+                                                    <p class="text-muted small">CSV or Excel files only</p>
+                                                    <input type="file" id="newFileInput" class="d-none" accept=".csv,.xlsx,.xls">
+                                                    <button class="btn btn-primary btn-sm mt-2" onclick="document.getElementById('newFileInput').click()">
+                                                        <i class="fas fa-folder-open"></i> Browse
+                                                    </button>
+                                                </div>
+                                                <div id="newFileInfo"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="text-center mt-4">
+                                    <button class="btn btn-primary btn-lg" id="detectTransfersBtn" onclick="detectTransfers()">
+                                        <i class="fas fa-search"></i> Detect Transferred Assets
+                                    </button>
+                                </div>
+
+                                <div id="transferResults" class="mt-4" style="display: none;">
+                                    <div class="card">
+                                        <div class="card-header bg-warning text-dark">
+                                            <i class="fas fa-exchange-alt"></i> Detected Transferred Assets
+                                        </div>
+                                        <div class="card-body">
+                                            <div id="transferStats" class="alert alert-info"></div>
+                                            
+                                            <div class="table-container">
+                                                <table id="transferResultsTable" class="table table-striped table-bordered" style="width:100%">
+                                                    <thead>
+                                                        <tr id="transferResultsTableHeader"></tr>
+                                                    </thead>
+                                                    <tbody id="transferResultsTableBody"></tbody>
+                                                </table>
+                                            </div>
+
+                                            <div class="mt-3">
+                                                <button class="btn btn-success" onclick="downloadFile('transfers')">
+                                                    <i class="fas fa-download"></i> Download Transfer Results
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- DataTables -->
+    <script type="text/javascript" src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
+    <script type="text/javascript" src="https://cdn.datatables.net/1.13.4/js/dataTables.bootstrap5.min.js"></script>
+
+    <script>
+        let baseFileData = null;
+        let comparisonData = null;
+        let searchData = null;
+        let transferData = null;
+        
+        // File upload handlers
+        document.getElementById('baseFileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('baseFileInfo').innerHTML = `
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle"></i> Selected: ${file.name}
+                        <br><small>Size: ${(file.size / 1024).toFixed(2)} KB</small>
+                    </div>
+                `;
+                baseFileData = file;
+            }
+        });
+        
+        document.getElementById('compareFileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('compareFileInfo').innerHTML = `
+                    <div class="alert alert-info">
+                        <i class="fas fa-check-circle"></i> Selected: ${file.name}
+                        <br><small>Size: ${(file.size / 1024).toFixed(2)} KB</small>
+                    </div>
+                `;
+                document.getElementById('compareBtn').disabled = false;
+            }
+        });
+        
+        document.getElementById('oldFileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('oldFileInfo').innerHTML = `
+                    <div class="alert alert-secondary">
+                        <i class="fas fa-check-circle"></i> Selected: ${file.name}
+                    </div>
+                `;
+            }
+        });
+        
+        document.getElementById('newFileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('newFileInfo').innerHTML = `
+                    <div class="alert alert-primary">
+                        <i class="fas fa-check-circle"></i> Selected: ${file.name}
+                    </div>
+                `;
+            }
+        });
+        
+        // Drag and drop functionality
+        ['baseUploadArea', 'compareUploadArea', 'oldFileUploadArea', 'newFileUploadArea'].forEach(id => {
+            const area = document.getElementById(id);
+            if (area) {
+                area.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    area.classList.add('dragover');
+                });
+                
+                area.addEventListener('dragleave', () => {
+                    area.classList.remove('dragover');
+                });
+                
+                area.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    area.classList.remove('dragover');
+                    const files = e.dataTransfer.files;
+                    if (files.length > 0) {
+                        const fileInput = area.querySelector('input[type="file"]');
+                        if (fileInput) {
+                            // Create a new DataTransfer object
+                            const dataTransfer = new DataTransfer();
+                            dataTransfer.items.add(files[0]);
+                            fileInput.files = dataTransfer.files;
+                            
+                            // Trigger change event
+                            const event = new Event('change', { bubbles: true });
+                            fileInput.dispatchEvent(event);
+                        }
+                    }
+                });
+            }
+        });
+        
+        // Loading overlay
+        function showLoading() {
+            document.getElementById('loadingOverlay').style.display = 'flex';
+        }
+        
+        function hideLoading() {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        }
+        
+        // Load base file
+        async function loadBaseFile() {
+            const fileInput = document.getElementById('baseFileInput');
+            if (!fileInput.files.length) {
+                alert('Please select a base file first!');
+                return;
+            }
+            
+            showLoading();
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            
+            try {
+                const response = await fetch('/upload_base', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                hideLoading();
+                
+                if (data.success) {
+                    // Update UI
+                    document.getElementById('baseFileInfo').innerHTML = `
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle"></i> ${data.message}
+                        </div>
+                    `;
+                    
+                    // Enable compare button
+                    document.getElementById('compareBtn').disabled = false;
+                    
+                    // Load bench names for search tab
+                    loadBenchNames();
+                    
+                    // Show base file tab content
+                    showBaseFileContent();
+                    
+                    // Show success message
+                    showToast('Base file loaded successfully!', 'success');
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (error) {
+                hideLoading();
+                alert('Error loading file: ' + error.message);
+            }
+        }
+        
+        // Upload and compare file
+        async function uploadCompareFile() {
+            const fileInput = document.getElementById('compareFileInput');
+            if (!fileInput.files.length) {
+                alert('Please select a file to compare!');
+                return;
+            }
+            
+            showLoading();
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            
+            try {
+                const response = await fetch('/upload_compare', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                hideLoading();
+                
+                if (data.success) {
+                    // Show comparison results
+                    showComparisonResults(data);
+                    showToast('Comparison completed!', 'success');
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (error) {
+                hideLoading();
+                alert('Error comparing files: ' + error.message);
+            }
+        }
+        
+        // Show comparison results
+        function showComparisonResults(data) {
+            const resultsCard = document.getElementById('comparisonResultsCard');
+            resultsCard.style.display = 'block';
+            
+            // Update statistics
+            const statsDiv = document.getElementById('comparisonStats');
+            statsDiv.innerHTML = `
+                <div class="col-md-3">
+                    <div class="stats-card stats-new">
+                        <h3>${data.stats.new}</h3>
+                        <p>New Assets</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card stats-exists">
+                        <h3>${data.stats.exists}</h3>
+                        <p>Existing Assets</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card stats-different">
+                        <h3>${data.stats.different_owner}</h3>
+                        <p>Different Owner</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card bg-light">
+                        <h3>${data.stats.total}</h3>
+                        <p>Total Assets</p>
+                    </div>
+                </div>
+            `;
+            
+            // Update table
+            updateTable('comparison', data.columns, data.preview);
+        }
+        
+        // Update table
+        function updateTable(tableType, columns, data) {
+            const headerId = tableType + 'TableHeader';
+            const bodyId = tableType + 'TableBody';
+            
+            // Clear existing table
+            document.getElementById(headerId).innerHTML = '';
+            document.getElementById(bodyId).innerHTML = '';
+            
+            // Add headers
+            columns.forEach(col => {
+                const th = document.createElement('th');
+                th.textContent = col;
+                document.getElementById(headerId).appendChild(th);
+            });
+            
+            // Add rows
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                
+                // Add status class
+                if (row['Status Tag']) {
+                    if (row['Status Tag'] === 'new') tr.classList.add('status-new');
+                    else if (row['Status Tag'] === 'exists') tr.classList.add('status-exists');
+                    else if (row['Status Tag'] === 'different_owner') tr.classList.add('status-different');
+                }
+                
+                columns.forEach(col => {
+                    const td = document.createElement('td');
+                    td.textContent = row[col] || '';
+                    tr.appendChild(td);
+                });
+                
+                document.getElementById(bodyId).appendChild(tr);
+            });
+            
+            // Initialize DataTable if not already
+            const tableId = tableType + 'Table';
+            if ($.fn.DataTable.isDataTable('#' + tableId)) {
+                $('#' + tableId).DataTable().destroy();
+            }
+            
+            $('#' + tableId).DataTable({
+                pageLength: 10,
+                lengthMenu: [10, 25, 50, 100],
+                responsive: true,
+                order: []
+            });
+        }
+        
+        // Load bench names
+        async function loadBenchNames() {
+            try {
+                const response = await fetch('/get_bench_names');
+                const data = await response.json();
+                
+                if (data.success && data.bench_names) {
+                    const benchFilter = document.getElementById('benchFilter');
+                    benchFilter.innerHTML = '<option value="All">All Bench Names</option>';
+                    
+                    data.bench_names.forEach(bench => {
+                        const option = document.createElement('option');
+                        option.value = bench;
+                        option.textContent = bench;
+                        benchFilter.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading bench names:', error);
+            }
+        }
+        
+        // Show base file content
+        async function showBaseFileContent() {
+            try {
+                const response = await fetch('/get_data/base');
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('baseFileAlert').style.display = 'none';
+                    document.getElementById('baseFileContent').style.display = 'block';
+                    updateTable('baseFile', data.columns, data.data);
+                } else {
+                    document.getElementById('baseFileAlert').style.display = 'block';
+                    document.getElementById('baseFileContent').style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Error loading base file:', error);
+            }
+        }
+        
+        // Perform search
+        async function performSearch() {
+            const searchBy = document.getElementById('searchBy').value;
+            const searchValue = document.getElementById('searchValue').value;
+            const benchFilter = document.getElementById('benchFilter').value;
+            
+            showLoading();
+            
+            try {
+                const response = await fetch('/search', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        search_by: searchBy,
+                        search_value: searchValue,
+                        bench_filter: benchFilter
+                    })
+                });
+                
+                const data = await response.json();
+                hideLoading();
+                
+                if (data.success) {
+                    document.getElementById('searchResults').style.display = 'block';
+                    document.getElementById('searchResultsInfo').innerHTML = `
+                        <i class="fas fa-check-circle"></i> ${data.message}
+                    `;
+                    updateTable('searchResults', data.columns, data.preview);
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (error) {
+                hideLoading();
+                alert('Error performing search: ' + error.message);
+            }
+        }
+        
+        // Clear search
+        function clearSearch() {
+            document.getElementById('searchValue').value = '';
+            document.getElementById('benchFilter').value = 'All';
+            document.getElementById('searchResults').style.display = 'none';
+        }
+        
+        // Detect transfers
+        async function detectTransfers() {
+            const oldFileInput = document.getElementById('oldFileInput');
+            const newFileInput = document.getElementById('newFileInput');
+            
+            if (!oldFileInput.files.length || !newFileInput.files.length) {
+                alert('Please select both old and new files!');
+                return;
+            }
+            
+            showLoading();
+            const formData = new FormData();
+            formData.append('old_file', oldFileInput.files[0]);
+            formData.append('new_file', newFileInput.files[0]);
+            
+            try {
+                const response = await fetch('/detect_transfers', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                hideLoading();
+                
+                if (data.success) {
+                    if (data.row_count > 0) {
+                        document.getElementById('transferResults').style.display = 'block';
+                        document.getElementById('transferStats').innerHTML = `
+                            <i class="fas fa-info-circle"></i> ${data.message}
+                        `;
+                        updateTable('transferResults', data.columns, data.preview);
+                    } else {
+                        document.getElementById('transferResults').style.display = 'block';
+                        document.getElementById('transferStats').innerHTML = `
+                            <i class="fas fa-info-circle"></i> ${data.message}
+                        `;
+                        document.getElementById('transferResultsTableBody').innerHTML = `
+                            <tr><td colspan="${data.columns.length}" class="text-center">No transferred assets detected</td></tr>
+                        `;
+                    }
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (error) {
+                hideLoading();
+                alert('Error detecting transfers: ' + error.message);
+            }
+        }
+        
+        // Apply filters
+        function applyFilters() {
+            const ownerFilter = document.getElementById('ownerFilter').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+            
+            $('#comparisonTable tbody tr').each(function() {
+                const row = $(this);
+                const owner = row.find('td').eq(getColumnIndex('Asset ID')).text().toLowerCase();
+                const status = row.hasClass('status-new') ? 'new' : 
+                              row.hasClass('status-exists') ? 'exists' : 
+                              row.hasClass('status-different') ? 'different_owner' : '';
+                
+                let show = true;
+                
+                if (ownerFilter && owner.indexOf(ownerFilter) === -1) {
+                    show = false;
+                }
+                
+                if (statusFilter !== 'all' && status !== statusFilter) {
+                    show = false;
+                }
+                
+                if (show) {
+                    row.show();
+                } else {
+                    row.hide();
+                }
+            });
+        }
+        
+        // Clear filters
+        function clearFilters() {
+            document.getElementById('ownerFilter').value = '';
+            document.getElementById('statusFilter').value = 'all';
+            $('#comparisonTable tbody tr').show();
+        }
+        
+        // Get column index
+        function getColumnIndex(columnName) {
+            const headerRow = document.getElementById('comparisonTableHeader');
+            for (let i = 0; i < headerRow.children.length; i++) {
+                if (headerRow.children[i].textContent === columnName) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+        
+        // Download file
+        function downloadFile(fileType) {
+            window.open(`/download/${fileType}`, '_blank');
+        }
+        
+        // Show toast notification
+        function showToast(message, type) {
+            const toast = document.createElement('div');
+            toast.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+            toast.style.cssText = 'top: 20px; right: 20px; z-index: 10000; min-width: 300px;';
+            toast.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 5000);
+        }
+        
+        // Tab change handlers
+        document.getElementById('base-tab').addEventListener('click', function() {
+            if (document.getElementById('baseFileAlert').style.display === 'block') {
+                showBaseFileContent();
+            }
+        });
+        
+        document.getElementById('search-tab').addEventListener('click', function() {
+            const searchAlert = document.getElementById('searchAlert');
+            const searchContent = document.getElementById('searchContent');
+            
+            fetch('/get_bench_names')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        searchAlert.style.display = 'none';
+                        searchContent.style.display = 'block';
+                        loadBenchNames();
+                    } else {
+                        searchAlert.style.display = 'block';
+                        searchContent.style.display = 'none';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    searchAlert.style.display = 'block';
+                    searchContent.style.display = 'none';
+                });
+        });
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check if base file is loaded
+            fetch('/get_data/base')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.row_count > 0) {
+                        document.getElementById('compareBtn').disabled = false;
+                        loadBenchNames();
+                    }
+                })
+                .catch(error => console.error('Initialization error:', error));
+        });
+    </script>
+</body>
+</html>
